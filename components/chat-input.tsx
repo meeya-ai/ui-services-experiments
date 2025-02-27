@@ -11,7 +11,7 @@ import { AdvancedSettings } from "@/components/advanced-settings"
 const gameStyles = [
   { value: "hidden_objects", label: "Hidden Objects" },
   { value: "narrative_choices", label: "Narrative Choices" },
-  { value: "dress_up_select", label: "Dress Up Select" },
+  { value: "dress_up_pagination", label: "Dress Up Select" },
 ]
 
 const placeholders = [

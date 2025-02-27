@@ -18,14 +18,12 @@ export type { Field, Phase } from "@/lib/langgraph-client";
 
 // Define settings type
 export interface Settings extends StreamConfig {
-    decisionModel: string;
-    maxAssetGroupsReturned: number;
-    maxTagsKeptPerAsset: number;
-    pitchVariations: number;
-    planningModel: string;
-    s3StoryboardBucket: string;
-    writingModel: string;
-    temperature: number;
+    "decision_model": string;
+    "max_asset_groups_returned": number;
+    "max_tags_kept_per_asset": number;
+    "pitch_variations": number;
+    "planning_model": string;
+    "writing_model": string;
 }
 
 // Enhanced context type (with extra debugging setters)
