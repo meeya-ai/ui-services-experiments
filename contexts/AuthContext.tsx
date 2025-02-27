@@ -1,55 +1,65 @@
+// contexts/AuthContext.tsx
 "use client"
 
-import type React from "react"
-import { createContext, useState, useEffect, useContext } from "react"
-import { type User, login, getSession, signOutRedirect } from "@/lib/auth"
+import { createContext, useContext, ReactNode, useState, useEffect } from "react"
+import { useSession, signIn as nextAuthSignIn, signOut as nextAuthSignOut } from "next-auth/react"
 
 interface AuthContextType {
-  user: User | null
+  user: any
+  status: "loading" | "authenticated" | "unauthenticated"
   signIn: () => Promise<void>
-  signOut: () => Promise<void>
+  signOut: () => Promise<void> // Add this line
+  isInitializing: boolean
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+const AuthContext = createContext<AuthContextType>({
+  user: null,
+  status: "loading",
+  signIn: async () => {},
+  signOut: async () => {}, // Add this line
+  isInitializing: true
+})
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null)
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const { data: session, status } = useSession()
+  const [isInitializing, setIsInitializing] = useState(true)
+
+  // Add signIn function to the context
+  const signIn = async () => {
+    await nextAuthSignIn("cognito", { callbackUrl: "/experiments" })
+  }
+
+  // Add signOut function to the context
+  const signOut = async () => {
+    await nextAuthSignOut({ callbackUrl: "/" })
+  }
 
   useEffect(() => {
-    const checkSession = async () => {
-      const session = await getSession()
-      if (session?.user) {
-        setUser(session.user)
-      }
+    // This will run once when the status changes from "loading"
+    if (status !== "loading") {
+      setIsInitializing(false)
     }
-    checkSession()
-  }, [])
+  }, [status])
 
-  const signIn = async () => {
-    try {
-      await login()
-    } catch (error) {
-      console.error("Error signing in:", error)
-    }
-  }
-
-  const signOut = async () => {
-    try {
-      await signOutRedirect()
-      setUser(null)
-    } catch (error) {
-      console.error("Error signing out:", error)
-    }
-  }
-
-  return <AuthContext.Provider value={{ user, signIn, signOut }}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider 
+      value={{ 
+        user: session?.user || null, 
+        status: status,
+        signIn,
+        signOut, // Add this line
+        isInitializing
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 export const useAuth = () => {
   const context = useContext(AuthContext)
-  if (context === undefined) {
+  if (!context) {
     throw new Error("useAuth must be used within an AuthProvider")
   }
   return context
 }
-

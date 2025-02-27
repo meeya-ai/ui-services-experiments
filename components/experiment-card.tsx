@@ -26,9 +26,9 @@ export function ExperimentCard({ title, description, status, href, features }: E
         hover:translate-y-[-2px] hover:shadow-lg hover:shadow-white/[0.05]"
       >
         <CardHeader className="border-b border-white/[0.08] group-hover:border-white/[0.2] transition-colors duration-200 p-4">
-          <CardTitle className="flex items-center justify-between text-base">
+          <CardTitle className="flex items-center justify-between text-base text-white">
             <div className="flex items-center space-x-2">
-              <Flask className="h-4 w-4" />
+              <Flask className="h-4 w-4 text-white" />
               <span>{title}</span>
             </div>
             <Badge variant="outline" className={`ml-2 text-xs px-1.5 py-0.5 ${statusColors[status]}`}>
@@ -54,4 +54,3 @@ export function ExperimentCard({ title, description, status, href, features }: E
     </Link>
   )
 }
-

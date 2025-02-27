@@ -1,29 +1,37 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { AlphaWarning } from "@/components/alpha-warning"
-import { ChatInterface } from "@/components/chat-interface"
+import { useEffect, useState } from "react";
+import { AlphaWarning } from "@/components/alpha-warning";
+import { ChatInterface } from "@/components/chat-interface";
+import { ChatProvider } from "@/components/chat-provider";
 
 export default function StoryboardPage() {
-  const [showWarning, setShowWarning] = useState(true)
+  console.debug("[StoryboardPage] Render started");
+  const [showWarning, setShowWarning] = useState(true);
 
   useEffect(() => {
-    const hasSeenWarning = localStorage.getItem("hasSeenAlphaWarning")
+    console.debug("[StoryboardPage] useEffect: Checking localStorage for alpha warning");
+    const hasSeenWarning = localStorage.getItem("hasSeenAlphaWarning");
+    console.debug("[StoryboardPage] hasSeenAlphaWarning:", hasSeenWarning);
     if (hasSeenWarning) {
-      setShowWarning(false)
+      setShowWarning(false);
     }
-  }, [])
+  }, []);
 
   const handleWarningClose = () => {
-    localStorage.setItem("hasSeenAlphaWarning", "true")
-    setShowWarning(false)
-  }
+    console.debug("[StoryboardPage] handleWarningClose triggered");
+    localStorage.setItem("hasSeenAlphaWarning", "true");
+    setShowWarning(false);
+  };
 
+  console.debug("[StoryboardPage] Render complete, returning component tree");
   return (
     <>
       <AlphaWarning open={showWarning} onOpenChange={handleWarningClose} />
-      <ChatInterface />
+      {/* In development StrictMode, the provider may mount twice. In production this will be stable. */}
+      <ChatProvider>
+        <ChatInterface />
+      </ChatProvider>
     </>
-  )
+  );
 }
-

@@ -1,13 +1,14 @@
-import { NextResponse } from "next/server"
-import { getSession } from "@/lib/auth"
+// app/api/user/route.ts
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "../auth/[...nextauth]/route"; // Import directly from route.ts
 
-export const GET = async (req: Request) => {
-  const session = await getSession()
+export async function GET() {
+  const session = await getServerSession(authOptions);
 
   if (session?.user) {
-    return NextResponse.json({ user: session.user })
+    return NextResponse.json({ user: session.user });
   } else {
-    return new NextResponse("Not authenticated", { status: 401 })
+    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 }
-

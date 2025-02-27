@@ -1,10 +1,17 @@
-import type { User } from "@/lib/auth"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { ChatWidget } from "@/components/chat-widget"
+
+export interface User {
+  id: string
+  name: string
+  email: string
+}
 
 interface ChatMessageProps {
   message: {
-    prompt: string
-    gameStyle: string
+    type: "user" | "assistant"
+    content: any
+    requestId?: string
   }
   user: User
 }
@@ -18,28 +25,38 @@ export function ChatMessage({ message, user }: ChatMessageProps) {
         .toUpperCase()
     : "U"
 
-  return (
-    <div className="flex space-x-4 px-4">
-      <Avatar className="h-8 w-8">
-        <AvatarFallback className="text-sm">{initials}</AvatarFallback>
-      </Avatar>
-      <div className="flex-1 space-y-1">
-        <div className="inline-flex px-3 py-2 text-sm bg-white/5 rounded-md border border-white/10">
-          <div className="space-y-1.5">
-            <div className="text-neutral-400">
-              <span className="text-neutral-200 font-medium">Prompt:</span> {message.prompt}
-            </div>
-            <div className="text-neutral-400">
-              <span className="text-neutral-200 font-medium">Game Style:</span>{" "}
-              {message.gameStyle
-                .split("_")
-                .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-                .join(" ")}
+  if (message.type === "user") {
+    return (
+      <div className="flex space-x-4">
+        <Avatar className="h-10 w-10">
+          <AvatarFallback className="text-lg">🗣️</AvatarFallback>
+        </Avatar>
+        <div className="flex-1 space-y-2">
+          <div className="text-sm font-medium text-white">You</div>
+          <div className="inline-flex px-4 py-3 text-sm bg-white/5 rounded-md border border-white/10">
+            <div className="space-y-2 w-full">
+              <div className="text-neutral-200">
+                <span className="font-medium">Prompt</span> {message.content.prompt}
+              </div>
+              <div className="text-neutral-200">
+                <span className="font-medium">Game Style</span>{" "}
+                {message.content.gameStyle
+                  .split("_")
+                  .map((word: string) => word.charAt(0).toUpperCase() + word.slice(1))
+                  .join(" ")}
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  )
-}
+    )
+  } else if (message.type === "assistant") {
+    return (
+      <div className="flex-1">
+        <ChatWidget title={message.content.title || "Response"} phases={message.content.phases || []} />
+      </div>
+    )
+  }
 
+  return null
+}

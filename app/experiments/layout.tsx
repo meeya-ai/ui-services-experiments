@@ -1,28 +1,36 @@
+// app/experiments/layout.tsx
 "use client"
 
-import type React from "react"
-
-import { useEffect } from "react"
-import { useRouter } from "next/navigation"
 import { useAuth } from "@/contexts/AuthContext"
+import { useRouter } from "next/navigation"
+import { useEffect } from "react"
+import ClientOnlyWrapper from "@/components/client-only-wrapper"
 import { Sidebar } from "@/components/sidebar"
-import { UserMenu } from "@/components/user-menu"
+import { UserMenu } from "@/components/user-menu" // Missing import for UserMenu
 
 export default function ExperimentsLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  const { user } = useAuth()
+  const { user, status, isInitializing } = useAuth() // Missing 'user' from the destructured values
   const router = useRouter()
 
   useEffect(() => {
-    if (!user) {
-      router.push("/")
+    if (!isInitializing && status !== "authenticated") {
+      router.push("/login")
     }
-  }, [user, router])
+  }, [isInitializing, status, router])
 
-  if (!user) {
+  if (isInitializing) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <p>Loading authentication...</p>
+      </div>
+    )
+  }
+
+  if (status !== "authenticated") {
     return null
   }
 
@@ -34,9 +42,10 @@ export default function ExperimentsLayout({
           <h1 className="text-xl font-semibold">Experiments</h1>
           <UserMenu />
         </header>
-        <main className="flex-1 overflow-auto p-6">{children}</main>
+        <main className="flex-1 overflow-auto p-6">
+          <ClientOnlyWrapper>{children}</ClientOnlyWrapper>
+        </main>
       </div>
     </div>
   )
 }
-

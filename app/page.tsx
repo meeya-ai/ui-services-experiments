@@ -3,54 +3,44 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
-import { getSession } from "@/lib/auth"
+import { signIn, useSession } from "next-auth/react"
 import { Button } from "@/components/ui/button"
 import { AppConfig } from "@/config/app-config"
-import { useAuth } from "@/contexts/AuthContext"
 import { Mail } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
 
 export default function LoginPage() {
-  const [isLoading, setIsLoading] = useState(true)
-  const { signIn, user } = useAuth()
+  const { data: session, status } = useSession()
   const router = useRouter()
 
   useEffect(() => {
-    const checkSession = async () => {
-      const session = await getSession()
-      if (session) {
-        router.push("/experiments")
-      } else {
-        setIsLoading(false)
-      }
-    }
-    checkSession()
-  }, [router])
-
-  useEffect(() => {
-    if (user) {
+    // Only redirect if we're definitely authenticated
+    if (status === "authenticated" && session) {
       router.push("/experiments")
     }
-  }, [user, router])
+  }, [session, status, router])
 
-  if (isLoading) {
-    return <div>Loading...</div>
+  // Show loading state while determining auth
+  if (status === "loading") {
+    return <div className="flex min-h-screen items-center justify-center bg-black">
+      <p className="text-white">Loading...</p>
+    </div>
   }
 
   const appName = AppConfig?.app?.name || "App"
   const appLogo = AppConfig?.app?.logo || "/placeholder.svg"
 
-  const handleSignIn = async () => {
-    await signIn()
+  const handleSignIn = () => {
+    signIn("cognito", { callbackUrl: "/experiments" })
   }
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-black p-4">
-      <div className="w-full max-w-md space-y-8">
+      <div className="w-full max-w-md space-y-8 mt-20">
         <div className="flex justify-center">
           <div className="relative">
             <Image
-              src={appLogo || "/placeholder.svg"}
+              src={appLogo}
               alt={`${appName} Logo`}
               width={160}
               height={48}
@@ -63,8 +53,7 @@ export default function LoginPage() {
         <div className="mt-8 space-y-4">
           <Button
             variant="outline"
-            className="w-full h-12 bg-[rgba(30,30,30,0.5)] border-white/[0.05] text-white hover:bg-white/[0.08] hover:border-white/[0.2] transition-all duration-200 
-              active:transform active:scale-[0.98] hover:text-white"
+            className="w-full h-12 bg-[rgba(30,30,30,0.5)] border-white/[0.05] text-white hover:bg-white/[0.08] hover:border-white/[0.2] transition-all duration-200 active:transform active:scale-[0.98] hover:text-white"
             onClick={handleSignIn}
           >
             <Mail className="mr-2 h-5 w-5" />
@@ -84,4 +73,3 @@ export default function LoginPage() {
     </div>
   )
 }
-
