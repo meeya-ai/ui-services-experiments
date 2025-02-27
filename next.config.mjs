@@ -1,12 +1,14 @@
-let userConfig = undefined
+// Try to load optional user config
+let userConfig;
 try {
-  userConfig = await import('./v0-user-next.config')
-} catch (e) {
-  // ignore error
+  userConfig = await import('./v0-user-next.config.js');
+} catch {
+  // Ignore error if file doesn't exist
 }
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -21,28 +23,30 @@ const nextConfig = {
     parallelServerBuildTraces: true,
     parallelServerCompiles: true,
   },
-}
+};
 
-mergeConfig(nextConfig, userConfig)
+// Merge user config if present
+mergeConfig(nextConfig, userConfig?.default ?? userConfig);
 
-function mergeConfig(nextConfig, userConfig) {
-  if (!userConfig) {
-    return
-  }
+function mergeConfig(target, source) {
+  if (!source) return;
 
-  for (const key in userConfig) {
+  for (const key in source) {
+    // If both are objects (and not arrays), merge deeply
     if (
-      typeof nextConfig[key] === 'object' &&
-      !Array.isArray(nextConfig[key])
+      typeof target[key] === 'object' &&
+      !Array.isArray(target[key]) &&
+      target[key] !== null
     ) {
-      nextConfig[key] = {
-        ...nextConfig[key],
-        ...userConfig[key],
-      }
+      target[key] = {
+        ...target[key],
+        ...source[key],
+      };
     } else {
-      nextConfig[key] = userConfig[key]
+      // Otherwise, overwrite
+      target[key] = source[key];
     }
   }
 }
 
-export default nextConfig
+export default nextConfig;

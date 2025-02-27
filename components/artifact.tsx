@@ -99,15 +99,43 @@ export function Artifact({
     }
   }
 
-  const renderContent = () => (
-    <div className="bg-neutral-900 rounded-md p-4 overflow-auto">
-      <pre className="overflow-visible">
-        <code ref={codeRef} className={getPrismLanguage()}>
-          {content}
-        </code>
-      </pre>
-    </div>
-  )
+  // Check if content is a single link
+  const isSingleLink = () => {
+    if (contentType !== "text/plain") return false
+    const trimmedContent = content.trim()
+    const urlRegex = /^https?:\/\/\S+$/
+    return urlRegex.test(trimmedContent)
+  }
+
+  const renderContent = () => {
+    // Render a download link if it's a single URL in plain text.
+    if (isSingleLink()) {
+      const trimmedContent = content.trim()
+      return (
+        <div className="bg-neutral-900 rounded-md p-4 overflow-auto">
+          <a
+            href={trimmedContent}
+            download
+            className="text-blue-400 underline"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Download file
+          </a>
+        </div>
+      )
+    }
+
+    return (
+      <div className="bg-neutral-900 rounded-md p-4 overflow-auto">
+        <pre className="overflow-visible">
+          <code ref={codeRef} className={getPrismLanguage()}>
+            {content}
+          </code>
+        </pre>
+      </div>
+    )
+  }
 
   return (
     <Card className="bg-neutral-800 border-white/10 shadow-lg mb-4 rounded-lg overflow-hidden">
