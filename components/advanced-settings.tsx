@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { X } from "lucide-react";
+import { Info, X } from "lucide-react";
 import { useChat } from "./chat-provider";
 
 // Model options with metadata
@@ -55,14 +55,13 @@ const MODEL_OPTIONS = [
 ];
 
 export interface Settings {
-  decisionModel: string;
-  maxAssetGroupsReturned: number;
-  maxTagsKeptPerAsset: number;
-  pitchVariations: number;
-  planningModel: string;
-  s3StoryboardBucket: string;
-  writingModel: string;
-  temperature: number;
+  "decision_model": string;
+  "max_asset_groups_returned": number;
+  "max_tags_kept_per_asset": number;
+  "pitch_variations": number;
+  "planning_model": string;
+  "writing_model": string;
+  "temperature": number;
 }
 
 interface AdvancedSettingsProps {
@@ -92,13 +91,12 @@ export function AdvancedSettings({ open, onOpenChange }: AdvancedSettingsProps) 
   
   // Initialize settings with current config or defaults
   const [settings, setSettings] = useState<Settings>({
-    decisionModel: "anthropic/claude-3-7-sonnet-latest",
-    maxAssetGroupsReturned: 5,
-    maxTagsKeptPerAsset: 10,
-    pitchVariations: 3,
-    planningModel: "openai/o3-mini",
-    s3StoryboardBucket: "s3:///storyboard-assets",
-    writingModel: "anthropic/claude-3-7-sonnet-latest",
+    decision_model: "openai/o3-mini",
+    max_asset_groups_returned: 5,
+    max_tags_kept_per_asset: 10,
+    pitch_variations: 3,
+    planning_model: "openai/o3-mini",
+    writing_model: "openai/gpt-4o",
     temperature: 0.7,
   });
   
@@ -177,7 +175,6 @@ export function AdvancedSettings({ open, onOpenChange }: AdvancedSettingsProps) 
               <X className="h-4 w-4" />
             </Button>
           </div>
-          
           <div className="py-4">
             {/* Horizontal layout with two columns */}
             <div className="flex flex-row gap-6">
@@ -189,8 +186,9 @@ export function AdvancedSettings({ open, onOpenChange }: AdvancedSettingsProps) 
                 <div className="space-y-2 text-left">
                   <Label className="text-neutral-300">Decision Model</Label>
                   <Select
-                    value={settings.decisionModel}
-                    onValueChange={(value) => setSettings({ ...settings, decisionModel: value })}
+                  disabled
+                    value={settings.decision_model}
+                    onValueChange={(value) => setSettings({ ...settings, decision_model: value })}
                   >
                     <SelectTrigger className="bg-neutral-800 border-neutral-700 text-white">
                       <SelectValue />
@@ -216,8 +214,9 @@ export function AdvancedSettings({ open, onOpenChange }: AdvancedSettingsProps) 
                 <div className="space-y-2 text-left">
                   <Label className="text-neutral-300">Planning Model</Label>
                   <Select
-                    value={settings.planningModel}
-                    onValueChange={(value) => setSettings({ ...settings, planningModel: value })}
+                  disabled
+                    value={settings.planning_model}
+                    onValueChange={(value) => setSettings({ ...settings, planning_model: value })}
                   >
                     <SelectTrigger className="bg-neutral-800 border-neutral-700 text-white">
                       <SelectValue />
@@ -243,8 +242,9 @@ export function AdvancedSettings({ open, onOpenChange }: AdvancedSettingsProps) 
                 <div className="space-y-2 text-left">
                   <Label className="text-neutral-300">Writing Model</Label>
                   <Select
-                    value={settings.writingModel}
-                    onValueChange={(value) => setSettings({ ...settings, writingModel: value })}
+                  disabled
+                    value={settings.writing_model}
+                    onValueChange={(value) => setSettings({ ...settings, writing_model: value })}
                   >
                     <SelectTrigger className="bg-neutral-800 border-neutral-700 text-white">
                       <SelectValue />
@@ -271,11 +271,12 @@ export function AdvancedSettings({ open, onOpenChange }: AdvancedSettingsProps) 
                   <Label className="text-neutral-300">Temperature</Label>
                   <Input
                     type="number"
-                    value={settings.temperature}
+                    value={1}
                     onChange={(e) => handleNumberChange('temperature', e.target.value)}
                     min={0.1}
                     max={2.0}
                     step={0.1}
+                    disabled
                     className="bg-neutral-800 border-neutral-700 text-white"
                   />
                 </div>
@@ -290,8 +291,8 @@ export function AdvancedSettings({ open, onOpenChange }: AdvancedSettingsProps) 
                   <Label className="text-neutral-300">Max Asset Groups Returned</Label>
                   <Input
                     type="number"
-                    value={settings.maxAssetGroupsReturned}
-                    onChange={(e) => handleNumberChange('maxAssetGroupsReturned', e.target.value)}
+                    value={settings.max_asset_groups_returned}
+                    onChange={(e) => handleNumberChange('max_asset_groups_returned', e.target.value)}
                     min={1}
                     max={20}
                     step={1}
@@ -304,8 +305,8 @@ export function AdvancedSettings({ open, onOpenChange }: AdvancedSettingsProps) 
                   <Label className="text-neutral-300">Max Tags Kept Per Asset</Label>
                   <Input
                     type="number"
-                    value={settings.maxTagsKeptPerAsset}
-                    onChange={(e) => handleNumberChange('maxTagsKeptPerAsset', e.target.value)}
+                    value={settings.max_tags_kept_per_asset}
+                    onChange={(e) => handleNumberChange('max_tags_kept_per_asset', e.target.value)}
                     min={1}
                     max={30}
                     step={1}
@@ -317,9 +318,10 @@ export function AdvancedSettings({ open, onOpenChange }: AdvancedSettingsProps) 
                 <div className="space-y-2 text-left">
                   <Label className="text-neutral-300">Pitch Variations</Label>
                   <Input
+                  disabled
                     type="number"
-                    value={settings.pitchVariations}
-                    onChange={(e) => handleNumberChange('pitchVariations', e.target.value)}
+                    value={settings.pitch_variations}
+                    onChange={(e) => handleNumberChange('pitch_variations', e.target.value)}
                     min={1}
                     max={10}
                     step={1}
@@ -328,16 +330,7 @@ export function AdvancedSettings({ open, onOpenChange }: AdvancedSettingsProps) 
                 </div>
                 
                 {/* S3 Storyboard Bucket */}
-                <div className="space-y-2 text-left">
-                  <Label className="text-neutral-300">S3 Storyboard Bucket</Label>
-                  <Input
-                    value={settings.s3StoryboardBucket}
-                    onChange={(e) => setSettings({ ...settings, s3StoryboardBucket: e.target.value })}
-                    className="bg-neutral-800 border-neutral-700 text-white"
-                    placeholder="s3:///"
-                  />
-                  <p className="text-xs text-neutral-400">Must start with s3:///</p>
-                </div>
+               
               </div>
             </div>
           </div>

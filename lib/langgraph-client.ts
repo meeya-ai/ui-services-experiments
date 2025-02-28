@@ -43,6 +43,7 @@ export interface Message {
     type: "user" | "assistant";
     content: any;
     threadId?: string;
+    requestId?: string;
 }
 
 export interface StreamConfig {
@@ -127,12 +128,12 @@ export async function streamChat(options: StreamOptions): Promise<boolean> {
             requestId
         }
     };
-    
+
     // Initialize artifacts array
     const artifactsRef = {
         current: [] as Artifact[]
     };
-    
+
     console.log("[streamChat] Initialized widgetRef:", widgetRef.current);
 
     // Ensure callback is called with a deep clone to prevent mutability issues
@@ -150,13 +151,13 @@ export async function streamChat(options: StreamOptions): Promise<boolean> {
             console.log('[STREAM] Widget updated:', JSON.stringify(widgetRef.current, null, 2));
         }
     };
-    
+
     // Update artifacts and call the artifact update handler
     const updateArtifacts = (artifacts: Artifact[]) => {
         console.log("[streamChat] updateArtifacts called with:", artifacts);
         // Create a deep clone to avoid mutation issues
         artifactsRef.current = JSON.parse(JSON.stringify(artifacts));
-        
+
         if (onArtifactUpdate) {
             console.log("[streamChat] Calling onArtifactUpdate callback with cloned artifacts");
             onArtifactUpdate(artifactsRef.current);
@@ -173,7 +174,7 @@ export async function streamChat(options: StreamOptions): Promise<boolean> {
             "input": {
                 "user_prompt": prompt,
                 "game_style": gameStyle,
-                "request_id": requestId
+                "run_id": requestId  // Ensure this is included
             },
             ...(threadId && { "thread_id": threadId }),
             "stream_mode": "custom",
@@ -181,7 +182,7 @@ export async function streamChat(options: StreamOptions): Promise<boolean> {
                 "config": {
                     "configurable": {
                         ...config,
-                        "request_id": requestId,
+                        "request_id": requestId,  // Include here too for consistency
                         "timestamp": new Date().toISOString()
                     }
                 }
@@ -314,10 +315,10 @@ export async function streamChat(options: StreamOptions): Promise<boolean> {
                     console.log('[STREAM] Processing message:', message);
                 }
                 processSSEChunk(
-                    message, 
-                    onEvent, 
-                    updateWidget, 
-                    getWidget, 
+                    message,
+                    onEvent,
+                    updateWidget,
+                    getWidget,
                     updateArtifacts,
                     getArtifacts,
                     debug
@@ -467,7 +468,7 @@ function processSSEChunk(
             // Handle phase updates
             else if (eventData.update_phase) {
                 console.log("[processSSEChunk] Handling update_phase:", eventData.update_phase);
-                
+
                 // Check update type
                 const updateType = eventData.update_type || "field";
                 console.log("[processSSEChunk] Update type:", updateType);
@@ -478,16 +479,16 @@ function processSSEChunk(
                     // Check for both naming conventions (artifact_content or content)
                     const artifactContent = eventData.artifact_content || eventData.content;
                     const artifactType = eventData.artifact_type || eventData.content_type || "text/plain";
-                    
+
                     // Save last artifact event for debugging
-                    lastArtifactEvent = {...eventData};
+                    lastArtifactEvent = { ...eventData };
                     console.log("[processSSEChunk] Full artifact data:", JSON.stringify({
                         artifact_name: eventData.artifact_name,
                         content: artifactContent ? artifactContent.substring(0, 100) + "..." : null,
                         content_type: artifactType,
                         phase: eventData.update_phase
                     }));
-                    
+
                     if (eventData.artifact_name && artifactContent) {
                         const newArtifact: Artifact = {
                             name: eventData.artifact_name,
@@ -495,13 +496,13 @@ function processSSEChunk(
                             contentType: artifactType,
                             phase: eventData.update_phase
                         };
-                        
+
                         console.log("[processSSEChunk] Processing new artifact:", newArtifact);
-                        
+
                         // Check if the artifact already exists
                         const existingIndex = currentArtifacts.findIndex(a => a.name === newArtifact.name);
                         let updatedArtifacts;
-                        
+
                         if (existingIndex >= 0) {
                             console.log("[processSSEChunk] Updating existing artifact");
                             updatedArtifacts = [...currentArtifacts];
@@ -510,21 +511,21 @@ function processSSEChunk(
                             console.log("[processSSEChunk] Adding new artifact");
                             updatedArtifacts = [...currentArtifacts, newArtifact];
                         }
-                        
+
                         // Update artifacts and call handler
                         updateArtifacts(updatedArtifacts);
-                        
+
                         // Also add to phase fields for backward compatibility
                         const phaseIndex = currentWidget.phases.findIndex(phase => phase.name === eventData.update_phase);
                         if (phaseIndex >= 0) {
                             const updatedPhases = [...currentWidget.phases];
                             let updatedPhase = { ...updatedPhases[phaseIndex] };
-                            
+
                             // Add fields for artifact
                             if (!updatedPhase.fields) {
                                 updatedPhase.fields = [];
                             }
-                            
+
                             // Add/update artifact_name field
                             const nameIndex = updatedPhase.fields.findIndex(f => f.name === "artifact_name");
                             if (nameIndex >= 0) {
@@ -535,7 +536,7 @@ function processSSEChunk(
                                     value: eventData.artifact_name
                                 });
                             }
-                            
+
                             // Add/update content field
                             const contentIndex = updatedPhase.fields.findIndex(f => f.name === "content");
                             if (contentIndex >= 0) {
@@ -546,7 +547,7 @@ function processSSEChunk(
                                     value: eventData.artifact_content
                                 });
                             }
-                            
+
                             // Add/update content_type field
                             const typeIndex = updatedPhase.fields.findIndex(f => f.name === "content_type");
                             if (typeIndex >= 0) {
@@ -557,14 +558,14 @@ function processSSEChunk(
                                     value: eventData.artifact_type || "text/plain"
                                 });
                             }
-                            
+
                             updatedPhases[phaseIndex] = updatedPhase;
                             updateWidget({
                                 ...currentWidget,
                                 phases: updatedPhases
                             });
                         }
-                        
+
                         return;
                     } else {
                         console.error("[processSSEChunk] Invalid artifact data:", eventData);
@@ -573,7 +574,7 @@ function processSSEChunk(
                 // Handle reasoning updates
                 else if (updateType === "reasoning") {
                     console.log("[processSSEChunk] Reasoning update:", eventData.reasoning);
-                    
+
                     const phaseIndex = currentWidget.phases.findIndex(phase => phase.name === eventData.update_phase);
                     if (phaseIndex >= 0) {
                         const updatedPhases = [...currentWidget.phases];
@@ -581,7 +582,7 @@ function processSSEChunk(
                             ...updatedPhases[phaseIndex],
                             reasoning: eventData.reasoning
                         };
-                        
+
                         updateWidget({
                             ...currentWidget,
                             phases: updatedPhases
@@ -589,7 +590,7 @@ function processSSEChunk(
                     }
                     return;
                 }
-                
+
                 // Default field update handling
                 const phaseIndex = currentWidget.phases.findIndex(phase => phase.name === eventData.update_phase);
 
@@ -708,7 +709,7 @@ function processSSEChunk(
                         );
                         lastArtifactEvent = null;
                     }
-                    
+
                     // Mark all in-progress phases as complete
                     const updatedPhases = currentWidget.phases.map(phase => ({
                         ...phase,
@@ -734,12 +735,12 @@ function processSSEChunk(
                 // If it's a valid status, update the last in-progress phase
                 else {
                     // Check for pending artifact events before completing the phase
-                    if (lastArtifactEvent && 
-                        lastArtifactEvent.update_phase && 
-                        eventData.status === 'complete' && 
+                    if (lastArtifactEvent &&
+                        lastArtifactEvent.update_phase &&
+                        eventData.status === 'complete' &&
                         eventData.field_name === 'status') {
                         console.log("[processSSEChunk] Processing pending artifact before phase completion");
-                        
+
                         // Re-process the last artifact event
                         processSSEChunk(
                             JSON.stringify({
@@ -755,7 +756,7 @@ function processSSEChunk(
                         );
                         lastArtifactEvent = null;
                     }
-                    
+
                     const updatedPhases = [...currentWidget.phases];
                     const lastInProgressIndex = updatedPhases.findIndex(p => p.status === 'in_progress');
 

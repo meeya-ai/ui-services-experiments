@@ -45,6 +45,14 @@ export function ChatMessage({ message, user }: ChatMessageProps) {
                   .map((word: string) => word.charAt(0).toUpperCase() + word.slice(1))
                   .join(" ")}
               </div>
+              {(message.requestId || message.content.requestId) && (
+                <div className="text-neutral-200">
+                  <span className="font-medium">Request ID</span>{" "}
+                  <code className="text-xs bg-black/30 p-1 rounded">
+                    {message.requestId || message.content.requestId}
+                  </code>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -53,7 +61,10 @@ export function ChatMessage({ message, user }: ChatMessageProps) {
   } else if (message.type === "assistant") {
     return (
       <div className="flex-1">
-        <ChatWidget title={message.content.title || "Response"} phases={message.content.phases || []} />
+        <ChatWidget 
+          title={message.content.title || "Response"} 
+          phases={message.content.phases || []} 
+        />
       </div>
     )
   }

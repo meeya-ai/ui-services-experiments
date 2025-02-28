@@ -17,7 +17,7 @@ export type { Message, WidgetContent, GameStyle, StreamConfig, Artifact };
 export type { Field, Phase } from "@/lib/langgraph-client";
 
 // Define settings type
-export interface Settings extends StreamConfig {
+export interface Settings {
     "decision_model": string;
     "max_asset_groups_returned": number;
     "max_tags_kept_per_asset": number;
@@ -25,6 +25,16 @@ export interface Settings extends StreamConfig {
     "planning_model": string;
     "writing_model": string;
 }
+
+// Default settings
+const defaultSettings: Settings = {
+    "decision_model": "openai/o3-mini",
+    "max_asset_groups_returned": 5,
+    "max_tags_kept_per_asset": 10,
+    "pitch_variations": 3,
+    "planning_model": "openai/o3-mini",
+    "writing_model": "openai/gpt-4o",
+};
 
 // Enhanced context type (with extra debugging setters)
 interface ChatContextType {
@@ -47,17 +57,6 @@ interface ChatContextType {
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
 
-// Default settings
-const defaultSettings: Settings = {
-    decisionModel: "anthropic/claude-3-7-sonnet-latest",
-    maxAssetGroupsReturned: 5,
-    maxTagsKeptPerAsset: 10,
-    pitchVariations: 3,
-    planningModel: "openai/o3-mini",
-    s3StoryboardBucket: "s3:///storyboard-assets",
-    writingModel: "anthropic/claude-3-7-sonnet-latest",
-    temperature: 0.7,
-};
 
 export const ChatProvider = ({
     children,
@@ -79,6 +78,7 @@ export const ChatProvider = ({
     const messagesRef = useRef(messages);
     const widgetRef = useRef(currentWidget);
     const artifactsRef = useRef(artifacts);
+    const userMessageIndexRef = useRef(-1);
     const { user } = useAuth();
 
     // Keep refs updated with latest state
@@ -162,13 +162,19 @@ export const ChatProvider = ({
         const requestId = uuidv4();
         console.log("[ChatProvider] Generated requestId:", requestId);
 
-        // Add user message to messages
+        // Add user message to messages WITH requestId
         setMessages(prev => {
             const newMessages = [
                 ...prev,
-                { type: "user", content: { prompt, gameStyle, requestId }, threadId: currentThreadId }
+                { 
+                    type: "user", 
+                    content: { prompt, gameStyle, requestId }, // Include requestId in content
+                    threadId: currentThreadId,
+                    requestId // Also add it at the message level for consistent access
+                }
             ];
             console.log("[ChatProvider] Updated messages array:", newMessages);
+            userMessageIndexRef.current = newMessages.length - 1;
             return newMessages;
         });
 
@@ -177,7 +183,7 @@ export const ChatProvider = ({
         setIsStreaming(true);
 
         // Initialize widget
-        const initialWidget: WidgetContent = { title: "Response", phases: [], requestId };
+        const initialWidget: WidgetContent = { title: "Response", phases: [] };
         console.log("[ChatProvider] Setting initial widget:", initialWidget);
         updateCurrentWidget(initialWidget);
 
@@ -196,7 +202,13 @@ export const ChatProvider = ({
                 debug: true,
                 onEvent: (event) => {
                     console.log("[ChatProvider] STREAM EVENT RECEIVED:", event);
-                    // Events are handled by the streamChat function internally
+                    
+                    // When we receive a metadata event with request_id, update the user message
+                    if (event.type === 'metadata' && event.request_id) {
+                        console.log("[ChatProvider] Got metadata with request_id:", event.request_id);
+                        // We don't need to update the message here anymore since we set it above
+                        // But keeping the log for debugging purposes
+                    }
                 },
                 onWidgetUpdate: (widget) => {
                     console.log("[ChatProvider] WIDGET UPDATE CALLBACK triggered with widget:", widget);
@@ -369,18 +381,24 @@ export const ChatProvider = ({
                             console.log("[ChatProvider] Processing human message");
                             const content = typeof item.content === 'string' ? JSON.parse(item.content) : item.content;
 
-                            if (!content.requestId) {
-                                content.requestId = `history-${uuidv4().slice(0, 8)}`;
-                                console.log("[ChatProvider] Generated requestId for human message:", content.requestId);
-                            }
+                            // Generate a consistent requestId if none exists
+                            const requestId = content.requestId || `history-${uuidv4().slice(0, 8)}`;
+                            console.log("[ChatProvider] Using requestId for human message:", requestId);
 
-                            processedMessages.push({ type: 'user', content, threadId: threadIdToLoad });
+                            processedMessages.push({ 
+                                type: 'user', 
+                                content: { ...content, requestId }, // Include in content
+                                threadId: threadIdToLoad,
+                                requestId // Also at message level
+                            });
                         } catch (e) {
+                            const requestId = `history-${uuidv4().slice(0, 8)}`;
                             console.error("[ChatProvider] Error parsing human message:", e);
                             processedMessages.push({
                                 type: 'user',
-                                content: { prompt: item.content, gameStyle: 'unknown', requestId: `history-${uuidv4().slice(0, 8)}` },
-                                threadId: threadIdToLoad
+                                content: { prompt: item.content, gameStyle: 'unknown', requestId },
+                                threadId: threadIdToLoad,
+                                requestId
                             });
                         }
                     } else if (item.type === 'ai' || item.type === 'assistant') {
